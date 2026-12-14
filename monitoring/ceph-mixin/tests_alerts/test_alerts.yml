@@ -166,46 +166,56 @@ tests:
            description: "OSD osd.0 on ceph was marked down and back up 20.1 times once a minute for 5 minutes. This may indicate a network issue (latency, packet loss, MTU mismatch) on the cluster network, or the public network if no cluster network is deployed. Check the network stats on the listed host(s)."
 
  # high pg count deviation
+ # osd.4 is 3x the size of the others and holds 3x the PGs, so it must not alert
  - interval: 1m
    input_series:
     - series: 'ceph_osd_numpg{ceph_daemon="osd.0",instance="ceph:9283",job="ceph",cluster="mycluster"}'
-      values: '100 100 100 100 100 160'
+      values: '100 100 100 100 100 160 160 160 160 160 160 160'
     - series: 'ceph_osd_numpg{ceph_daemon="osd.1",instance="ceph:9283",job="ceph",cluster="mycluster"}'
-      values: '100 100 100 100 100 320'
+      values: '100 100 100 100 100 360 360 360 360 360 360 360'
     - series: 'ceph_osd_numpg{ceph_daemon="osd.2",instance="ceph:9283",job="ceph",cluster="mycluster"}'
-      values: '100 100 100 100 100 160'
+      values: '100 100 100 100 100 160 160 160 160 160 160 160'
     - series: 'ceph_osd_numpg{ceph_daemon="osd.3",instance="ceph:9283",job="ceph",cluster="mycluster"}'
-      values: '100 100 100 100 100 160'
+      values: '100 100 100 100 100 160 160 160 160 160 160 160'
+    - series: 'ceph_osd_numpg{ceph_daemon="osd.4",instance="ceph:9283",job="ceph",cluster="mycluster"}'
+      values: '300 300 300 300 300 480 480 480 480 480 480 480'
+    - series: 'ceph_osd_stat_bytes{ceph_daemon="osd.0",instance="ceph:9283",job="ceph",cluster="mycluster"}'
+      values: '1099511627776 1099511627776 1099511627776 1099511627776 1099511627776 1099511627776 1099511627776 1099511627776 1099511627776 1099511627776 1099511627776 1099511627776'
+    - series: 'ceph_osd_stat_bytes{ceph_daemon="osd.1",instance="ceph:9283",job="ceph",cluster="mycluster"}'
+      values: '1099511627776 1099511627776 1099511627776 1099511627776 1099511627776 1099511627776 1099511627776 1099511627776 1099511627776 1099511627776 1099511627776 1099511627776'
+    - series: 'ceph_osd_stat_bytes{ceph_daemon="osd.2",instance="ceph:9283",job="ceph",cluster="mycluster"}'
+      values: '1099511627776 1099511627776 1099511627776 1099511627776 1099511627776 1099511627776 1099511627776 1099511627776 1099511627776 1099511627776 1099511627776 1099511627776'
+    - series: 'ceph_osd_stat_bytes{ceph_daemon="osd.3",instance="ceph:9283",job="ceph",cluster="mycluster"}'
+      values: '1099511627776 1099511627776 1099511627776 1099511627776 1099511627776 1099511627776 1099511627776 1099511627776 1099511627776 1099511627776 1099511627776 1099511627776'
+    - series: 'ceph_osd_stat_bytes{ceph_daemon="osd.4",instance="ceph:9283",job="ceph",cluster="mycluster"}'
+      values: '3298534883328 3298534883328 3298534883328 3298534883328 3298534883328 3298534883328 3298534883328 3298534883328 3298534883328 3298534883328 3298534883328 3298534883328'
     - series: 'ceph_osd_metadata{ceph_daemon="osd.0",device_class="hdd",hostname="ceph",instance="ceph:9283",job="ceph",cluster="mycluster"}'
-      values: '1 1 1 1 1 1'
+      values: '1 1 1 1 1 1 1 1 1 1 1 1'
     - series: 'ceph_osd_metadata{ceph_daemon="osd.1",device_class="hdd",hostname="ceph",instance="ceph:9283",job="ceph",cluster="mycluster"}'
-      values: '1 1 1 1 1 1'
+      values: '1 1 1 1 1 1 1 1 1 1 1 1'
     - series: 'ceph_osd_metadata{ceph_daemon="osd.2",device_class="hdd",hostname="ceph",instance="ceph:9283",job="ceph",cluster="mycluster"}'
-      values: '1 1 1 1 1 1'
+      values: '1 1 1 1 1 1 1 1 1 1 1 1'
     - series: 'ceph_osd_metadata{ceph_daemon="osd.3",device_class="hdd",hostname="ceph",instance="ceph:9283",job="ceph",cluster="mycluster"}'
-      values: '1 1 1 1 1 1'
+      values: '1 1 1 1 1 1 1 1 1 1 1 1'
+    - series: 'ceph_osd_metadata{ceph_daemon="osd.4",device_class="hdd",hostname="ceph",instance="ceph:9283",job="ceph",cluster="mycluster"}'
+      values: '1 1 1 1 1 1 1 1 1 1 1 1'
    promql_expr_test:
      - expr: |
          abs(
            (
-             (
-               (ceph_osd_numpg > 0)
-               * on (cluster, job, ceph_daemon) group_left(hostname, device_class) ceph_osd_metadata
-             )
-             - on (cluster, job, device_class) group_left avg(
-                (ceph_osd_numpg > 0)
-                * on (cluster, job, ceph_daemon) group_left(hostname, device_class) ceph_osd_metadata
-              ) by (cluster, job, device_class)
+             (ceph_osd_numpg > 0) / on (cluster, ceph_daemon) group_left() (ceph_osd_stat_bytes > 0)
+             * on (cluster, ceph_daemon) group_left(hostname, device_class) ceph_osd_metadata
            )
-           / on (cluster, job, device_class) group_left avg(
-              (ceph_osd_numpg > 0)
-              * on (cluster, job, ceph_daemon) group_left(hostname, device_class) ceph_osd_metadata
-           ) by (cluster, job, device_class)
-          ) > 0.30
+           / on (cluster, device_class) group_left avg(
+               (ceph_osd_numpg > 0) / on (cluster, ceph_daemon) group_left() (ceph_osd_stat_bytes > 0)
+               * on (cluster, ceph_daemon) group_left(device_class) ceph_osd_metadata
+             ) by (cluster, device_class)
+           - 1
+         ) > 0.30
        eval_time: 5m
        exp_samples:
         - labels: '{ceph_daemon="osd.1", hostname="ceph", device_class="hdd", instance="ceph:9283", job="ceph", cluster="mycluster"}'
-          value: 0.60
+          value: 0.80
    alert_rule_test:
      - eval_time: 10m
        alertname: CephPGImbalance
@@ -222,7 +232,7 @@ tests:
            type: ceph_default
          exp_annotations:
            summary: PGs are not balanced across OSDs on cluster mycluster
-           description: "OSD osd.1 on ceph deviates by more than 30% from average PG count in the device class hdd."
+           description: "OSD osd.1 on ceph deviates by more than 30% from the average PG count per byte of OSD capacity in the device class hdd."
 
  # pgs inactive
  - interval: 1m
